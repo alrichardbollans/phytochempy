@@ -1,9 +1,30 @@
 import pandas as pd
 from rdkit.Chem import rdFingerprintGenerator
+from rdkit import Chem, DataStructs
 
 _mfpgen = rdFingerprintGenerator.GetMorganGenerator(radius=2, fpSize=2048)
 
+def _sum_pairwise_distances(smiles) -> tuple[float, int]:
+    """
+    Sum of Tanimoto distances over all unordered pairs of molecules (the lower
+    triangle of the distance matrix), computed without building the matrix.
+
+    Returns (sum_of_distances, number_of_valid_molecules).
+    """
+    fps = []
+    for s in smiles:
+        mol = Chem.MolFromSmiles(s)
+        if mol is not None:
+            fps.append(_mfpgen.GetFingerprint(mol))
+
+    total = 0.0
+    for i in range(1, len(fps)):
+        # distances to all earlier molecules = i - sum(similarities)
+        total += i - sum(DataStructs.BulkTanimotoSimilarity(fps[i], fps[:i]))
+    return total, len(fps)
+
 def _get_pairwise_distances_from_data(df: pd.DataFrame):
+    raise DeprecationWarning("This function is deprecated. Please use _sum_pairwise_distances instead.")
     """
     Calculate pairwise distances between molecules in a DataFrame, based on SMILES strings in 'Standard_SMILES' column.
 
@@ -89,10 +110,10 @@ def calculate_FAD_measures(df: pd.DataFrame, compound_grouping: str):
                 f'In this case for taxon "{taxon}", '
                 f'either remove these from your data, or make a pull request :)'
             )
-        distances = _get_pairwise_distances_from_data(taxon_data)
-        FAD = distances.sum() * 2
-        num_distances = len(distances) * 2
-        assert num_distances == N ** 2 - N
+        half_sum, number_molecules = _sum_pairwise_distances(taxon_data['Standard_SMILES'])
+        FAD = half_sum * 2
+        num_distances = N ** 2 - N
+        assert number_molecules==N
         MFAD = FAD / N
         APWD = FAD / num_distances
 

@@ -1,20 +1,21 @@
 import os
 import unittest
-from operator import index
 
 import pandas as pd
 
 from phytochempy.chemical_diversity_metrics import add_pathway_information_columns, get_group_level_version_for_all_pathways, \
     get_pathway_based_diversity_measures, NP_PATHWAYS, rarefy_diversity_for_group, compile_rarified_calculations
-from phytochempy.chemical_diversity_metrics.compound_distance_metrics import _get_pairwise_distances_from_data, calculate_FAD_measures
+from phytochempy.chemical_diversity_metrics.compound_distance_metrics import calculate_FAD_measures
 from phytochempy.compound_properties import get_npclassifier_classes_from_df
+
+_input_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'inputs')
 
 
 class MyTestCase(unittest.TestCase):
 
     def setUp(self):
         df = pd.DataFrame({'Standard_SMILES': ['C(C)O', 'CO', 'C(C)N', 'C', 'CO'], 'Groups': ['A', 'A', 'A', 'B', 'B']})
-        self.df = get_npclassifier_classes_from_df(df, 'Standard_SMILES', 'inputs')
+        self.df = get_npclassifier_classes_from_df(df, 'Standard_SMILES', _input_dir)
 
     def test_multiple(self):
         rarified_A = rarefy_diversity_for_group(self.df, 'Groups', 'A', 2, ['FAD', 'MFAD', 'APWD'], calculate_FAD_measures)
