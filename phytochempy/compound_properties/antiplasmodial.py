@@ -11,8 +11,11 @@ if sys.version_info >= (3, 9):
     from importlib.resources import files
 else:
     from importlib_resources import files
+if sys.version_info <= (3, 10):
+    _input_path = str(files(__package__).joinpath('inputs'))
 
-_input_path = str(files(__name__).joinpath('inputs'))
+else:
+    _input_path = str(files(__name__).joinpath('inputs'))
 chembl_apm_assay_info_csv = os.path.join(_input_path, 'chembl_apm_assay_info.csv')
 
 
